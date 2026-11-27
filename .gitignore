@@ -1,6 +1,14 @@
 # Build artifacts
 build/
-figures/
+2312.00752v2.pdf
+*.aux
+*.blg
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*-blx.bib
 
 # Python cache
 __pycache__/

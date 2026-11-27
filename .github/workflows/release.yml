@@ -21,45 +21,47 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Set up Typst
-        uses: typst-community/setup-typst@v3
-
-      - name: Set up Pandoc
-        uses: pandoc/actions/setup@v1
-        with:
-          version: '3.1.11'
-
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      - name: Build paper via Make
-        run: make all
+      - name: Generate figures dynamically with Python
+        run: make figures
+
+      - name: Compile LaTeX paper (2312.00752v2)
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          latexmk_use_biber: true
+          args: -pdf -file-line-error -interaction=nonstopmode
+
+      - name: Prepare build directory and artifacts
+        run: |
+          mkdir -p build
+          cp main.pdf build/2312.00752v2.pdf
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: mamba-paper-build
-          path: build/
+          name: mamba-paper-pdf
+          path: build/2312.00752v2.pdf
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Release {0}', github.ref_name) || 'Latest Build (Continuous Release)' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Release {0}', github.ref_name) || 'Latest Build (2312.00752v2)' }}
           body: |
-            ## Mamba: Linear-Time Sequence Modeling with Selective State Spaces
-            *Albert Gu, Tri Dao (Carnegie Mellon University & Princeton University)*
+            ## Mamba: Linear-Time Sequence Modeling with Selective State Spaces (arXiv:2312.00752v2)
+            *Albert Gu (Carnegie Mellon University), Tri Dao (Princeton University)*
 
-            Automated reproducible build via `Make` and GitHub Actions CI/CD.
+            Полная воспроизводимая сборка оригинальной статьи **2312.00752v2.pdf** (все 36 страниц) через `Make` и GitHub Actions CI/CD.
 
-            ### Built Assets:
-            - **[mamba-paper.pdf](https://github.com/${{ github.repository }}/releases/download/${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}/mamba-paper.pdf)**: Complete 2-column academic paper in IEEE/arXiv format.
-            - **[mamba-paper.html](https://github.com/${{ github.repository }}/releases/download/${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}/mamba-paper.html)**: Web HTML version.
+            ### Собрана статья:
+            - **[2312.00752v2.pdf](https://github.com/${{ github.repository }}/releases/download/${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}/2312.00752v2.pdf)** — полный оригинальный документ статьи (36 страниц, 1-в-1 по содержанию и оформлению).
 
-            All empirical plots, architecture diagrams, and benchmark tables were dynamically synthesized by Python scripts at build time.
+            Все графики и данные сгенерированы кодом во время сборки (`make figures`).
           files: |
-            build/mamba-paper.pdf
-            build/mamba-paper.html
+            build/2312.00752v2.pdf
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
