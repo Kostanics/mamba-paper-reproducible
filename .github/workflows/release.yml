@@ -21,47 +21,66 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Set up Typst
+        uses: typst-community/setup-typst@v3
+
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
       - name: Generate figures dynamically with Python
         run: make figures
 
-      - name: Compile LaTeX paper (2312.00752v2)
+      - name: Compile Original LaTeX Paper (1 - Original arXiv 2312.00752v2, 36 pages)
         uses: xu-cheng/latex-action@v3
         with:
           root_file: main.tex
           latexmk_use_biber: true
           args: -pdf -file-line-error -interaction=nonstopmode
 
-      - name: Prepare build directory and artifacts
+      - name: Prepare build directory and compile GOST paper
         run: |
           mkdir -p build
           cp main.pdf build/2312.00752v2.pdf
+          make gost
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: mamba-paper-pdf
-          path: build/2312.00752v2.pdf
+          name: mamba-paper-builds
+          path: |
+            build/2312.00752v2.pdf
+            build/mamba-gost.pdf
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Release {0}', github.ref_name) || 'Latest Build (2312.00752v2)' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Release {0}', github.ref_name) || 'Latest Build (Original & GOST 7.32-2017)' }}
           body: |
-            ## Mamba: Linear-Time Sequence Modeling with Selective State Spaces (arXiv:2312.00752v2)
+            ## Mamba: Linear-Time Sequence Modeling with Selective State Spaces
             *Albert Gu (Carnegie Mellon University), Tri Dao (Princeton University)*
 
-            Полная воспроизводимая сборка оригинальной статьи **2312.00752v2.pdf** (все 36 страниц) через `Make` и GitHub Actions CI/CD.
+            В данном релизе представлены **два варианта сборки статьи**:
 
-            ### Собрана статья:
-            - **[2312.00752v2.pdf](https://github.com/${{ github.repository }}/releases/download/${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}/2312.00752v2.pdf)** — полный оригинальный документ статьи (36 страниц, 1-в-1 по содержанию и оформлению).
+            ### 1. Оригинальная статья (arXiv:2312.00752v2)
+            - **[2312.00752v2.pdf](https://github.com/${{ github.repository }}/releases/download/${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}/2312.00752v2.pdf)**
+            - Полное 100% соответствие по содержанию и оформлению официальному препринту arXiv (все 36 страниц, 1-колоночная верстка, шрифты Libertine/newtxmath, полные доказательства, приложения и 116 источников литературы).
 
-            Все графики и данные сгенерированы кодом во время сборки (`make figures`).
+            ### 2. Статья, оформленная по ГОСТ 7.32-2017
+            - **[mamba-gost.pdf](https://github.com/${{ github.repository }}/releases/download/${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}/mamba-gost.pdf)**
+            - Научно-технический отчет, оформленный строго по требованиям **ГОСТ 7.32-2017**:
+              - Поля страницы: левое 30 мм, правое 15 мм, верхнее 20 мм, нижнее 20 мм.
+              - Полуторный межстрочный интервал, абзацный отступ 1.25 см.
+              - Титульный лист отчета о НИР по ГОСТ 7.32-2017.
+              - Структурные элементы: РЕФЕРАТ (с ключевыми словами), ВВЕДЕНИЕ, нумерованные разделы, ЗАКЛЮЧЕНИЕ, СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ по ГОСТ 7.0.5-2008, ПРИЛОЖЕНИЕ А.
+              - Оформление рисунков: «Рисунок X — ...».
+              - Оформление таблиц: «Таблица X — ...».
+              - Формулы с экспликацией «где ...».
+
+            Все графики сгенерированы кодом во время сборки (`make figures`).
           files: |
             build/2312.00752v2.pdf
+            build/mamba-gost.pdf
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

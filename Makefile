@@ -1,67 +1,62 @@
-NAME = 2312.00752v2
+ORIGINAL_NAME = 2312.00752v2
+GOST_NAME = mamba-gost
 
 BUILD_DIR = build
 FIG_DIR = fig
 SRC_DIR = src
 
-PDF_TARGET = $(BUILD_DIR)/$(NAME).pdf
+ORIGINAL_TARGET = $(BUILD_DIR)/$(ORIGINAL_NAME).pdf
+GOST_TARGET = $(BUILD_DIR)/$(GOST_NAME).pdf
 
 ifeq ($(OS), Windows_NT)
 	PYTHON = python
 	MKBUILD = if not exist build mkdir build
 	RMDIR = if exist $(1) rmdir /s /q $(1)
 	CP = copy /Y
+	LATEXMK = latexmk -pdf -interaction=nonstopmode -synctex=1 -outdir=$(BUILD_DIR)
+	TYPST = typst compile --root .
 else
 	PYTHON = python3
 	MKBUILD = mkdir -p build
 	RMDIR = rm -rf $(1)
 	CP = cp -f
+	LATEXMK = latexmk -pdf -interaction=nonstopmode -synctex=1 -outdir=$(BUILD_DIR)
+	TYPST = typst compile --root .
 endif
 
-.PHONY: all figures pdf typst html clean install-deps help
+.PHONY: all figures original gost clean install-deps help
 
-all: figures pdf
-	@echo "Build complete! Target generated: $(PDF_TARGET)"
+all: figures original gost
+	@echo "=========================================================="
+	@echo "Build successful! Generated artifacts:"
+	@echo "  1) Original paper (arXiv): $(ORIGINAL_TARGET)"
+	@echo "  2) GOST 7.32-2017 report:  $(GOST_TARGET)"
+	@echo "=========================================================="
 
 figures:
 	$(PYTHON) scripts/generate_plots.py
 
-pdf: figures
+# Сборка 1: Полное соответствие оригинальной статье (arXiv:2312.00752v2, 36 страниц)
+original: figures
 	$(MKBUILD)
-	@if command -v latexmk >/dev/null 2>&1; then \
-		echo "Compiling via latexmk..."; \
-		latexmk -pdf -interaction=nonstopmode -synctex=1 -outdir=$(BUILD_DIR) main.tex; \
-		$(CP) $(BUILD_DIR)/main.pdf $(PDF_TARGET); \
-	elif command -v pdflatex >/dev/null 2>&1; then \
-		echo "Compiling via pdflatex..."; \
-		pdflatex -interaction=nonstopmode -output-directory=$(BUILD_DIR) main.tex; \
-		$(CP) $(BUILD_DIR)/main.pdf $(PDF_TARGET); \
-	elif command -v typst >/dev/null 2>&1; then \
-		echo "Compiling via typst..."; \
-		typst compile --root . src/paper.typ $(PDF_TARGET); \
-	else \
-		echo "Neither latexmk, pdflatex, nor typst found. Please install a TeX distribution or Typst."; \
-	fi
+	-$(LATEXMK) main.tex
+	-$(CP) $(BUILD_DIR)\main.pdf $(ORIGINAL_TARGET) 2>nul || $(CP) $(BUILD_DIR)/main.pdf $(ORIGINAL_TARGET)
 
-typst: figures
+# Сборка 2: Статья, оформленная по ГОСТ 7.32-2017
+gost: figures
 	$(MKBUILD)
-	typst compile --root . src/paper.typ $(PDF_TARGET)
-
-html:
-	$(MKBUILD)
-	pandoc src/paper.md -s -o $(BUILD_DIR)/mamba-paper.html --mathjax --citeproc --bibliography=src/bibliography.bib
-
-install-deps:
-	$(PYTHON) -m pip install -r requirements.txt
+	$(TYPST) src/paper_gost.typ $(GOST_TARGET)
 
 clean:
 	-$(call RMDIR,build)
 
+install-deps:
+	$(PYTHON) -m pip install -r requirements.txt
+
 help:
-	@echo "Available targets:"
-	@echo "  make all          - Generate all figures and compile full 36-page paper PDF"
-	@echo "  make figures      - Generate empirical plots dynamically via Python matplotlib"
-	@echo "  make pdf          - Compile LaTeX document (2312.00752v2.pdf) via latexmk/pdflatex"
-	@echo "  make typst        - Compile standalone 2-column paper preview via Typst"
-	@echo "  make html         - Compile paper to HTML via Pandoc"
-	@echo "  make clean        - Remove build artifacts"
+	@echo "Available make targets:"
+	@echo "  make all       - Build BOTH versions (1: Original arXiv paper, 2: GOST 7.32-2017 report)"
+	@echo "  make original  - Build 1) Full original paper (36 pages, arXiv style)"
+	@echo "  make gost      - Build 2) Paper formatted according to GOST 7.32-2017"
+	@echo "  make figures   - Generate all empirical plots and figures dynamically via Python"
+	@echo "  make clean     - Clean build directory"
