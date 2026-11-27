@@ -42,7 +42,7 @@ pdf: figures tables
 
 html: figures tables
 	$(MKBUILD)
-	pandoc src/paper.md -s -o $(HTML_TARGET) --math-method=mathjax --citeproc --bibliography=src/bibliography.bib
+	pandoc src/paper.md -s -o $(HTML_TARGET) --mathjax --citeproc --bibliography=src/bibliography.bib
 	@echo "HTML compiled to $(HTML_TARGET)"
 
 install-deps:

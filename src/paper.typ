@@ -19,7 +19,7 @@
 )
 
 #set text(
-  font: ("Arial", "Liberation Sans", "DejaVu Sans"),
+  font: ("DejaVu Sans", "Liberation Sans", "Arial"),
   size: 9.5pt,
   lang: "en",
 )
