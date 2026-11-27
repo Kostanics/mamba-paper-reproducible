@@ -1,0 +1,17 @@
+# Build artifacts
+build/
+figures/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# OS and Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
